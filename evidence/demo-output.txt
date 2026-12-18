@@ -1,0 +1,25 @@
+﻿=== EXPERIMENT 1: Database initialization, J1 scoping, J2 validation, J3 rules ===
+Authenticated actors: student1 student2 staff1
+J1 student1 open tickets: [ '#1 (STU-235359)' ]
+J2 invalid create rejected: VALIDATION_ERROR [ 'title', 'category', 'location', 'description' ]
+J2 valid create: CREATED Ticket #6 status=Open
+J3 student update blocked: FORBIDDEN
+J3 resolve without note blocked: VALIDATION_ERROR
+J3 staff -> In Progress: In Progress
+J3 staff -> Resolved: Resolved | note: Replaced faulty DisplayPort cable and tested workstation for 15 minutes.
+
+=== EXPERIMENT 2: Durability across database close and reopen ===
+Reloaded Ticket #6: Resolved | audit entries: [
+  'CREATED:Open',
+  'STATUS_UPDATED:In Progress',
+  'STATUS_UPDATED:Resolved'
+]
+
+=== EXPERIMENT 3: Transaction rollback after injected failure ===
+Caught expected failure: Simulated failure before COMMIT
+Ticket count before=6, after rollback=6
+
+=== EXPERIMENT 4: Database-level CHECK & FOREIGN KEY constraints ===
+SQLite CHECK rejected direct resolve without note: CHECK constraint failed: status <> 'Resolved'
+    OR (resolution_note IS NOT NULL AND length(trim(resolution_note)) > 0)
+SQLite FOREIGN KEY rejected invalid reporter: FOREIGN KEY constraint failed

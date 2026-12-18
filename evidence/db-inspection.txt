@@ -1,0 +1,113 @@
+﻿PRAGMA foreign_keys: [Object: null prototype] { foreign_keys: 1 }
+PRAGMA journal_mode: [Object: null prototype] { journal_mode: 'wal' }
+PRAGMA user_version: [Object: null prototype] { user_version: 1 }
+SCHEMA OBJECTS: [
+  [Object: null prototype] {
+    type: 'index',
+    name: 'idx_audit_ticket_ref',
+    tbl_name: 'ticket_audit_log'
+  },
+  [Object: null prototype] {
+    type: 'index',
+    name: 'idx_tickets_category',
+    tbl_name: 'tickets'
+  },
+  [Object: null prototype] {
+    type: 'index',
+    name: 'idx_tickets_reporter',
+    tbl_name: 'tickets'
+  },
+  [Object: null prototype] {
+    type: 'index',
+    name: 'idx_tickets_status',
+    tbl_name: 'tickets'
+  },
+  [Object: null prototype] {
+    type: 'table',
+    name: 'categories',
+    tbl_name: 'categories'
+  },
+  [Object: null prototype] {
+    type: 'table',
+    name: 'ticket_audit_log',
+    tbl_name: 'ticket_audit_log'
+  },
+  [Object: null prototype] {
+    type: 'table',
+    name: 'tickets',
+    tbl_name: 'tickets'
+  },
+  [Object: null prototype] {
+    type: 'table',
+    name: 'users',
+    tbl_name: 'users'
+  }
+]
+USERS (HASHED ONLY): [
+  [Object: null prototype] {
+    id: 'STU-235359',
+    username: 'student1',
+    role: 'student',
+    salt_prefix: '460f359a2f38',
+    hash_prefix: 'aa45199b3c9f'
+  },
+  [Object: null prototype] {
+    id: 'STU-235995',
+    username: 'student2',
+    role: 'student',
+    salt_prefix: '3fdf4ba6b07c',
+    hash_prefix: '5e7b242089a7'
+  },
+  [Object: null prototype] {
+    id: 'STAFF-01',
+    username: 'staff1',
+    role: 'staff',
+    salt_prefix: '7ee8e5c9a156',
+    hash_prefix: '770c814bc6a4'
+  },
+  [Object: null prototype] {
+    id: 'STAFF-02',
+    username: 'staff2',
+    role: 'staff',
+    salt_prefix: '9be18358089c',
+    hash_prefix: '03b2355a315e'
+  }
+]
+TICKETS: [
+  [Object: null prototype] {
+    id: 1,
+    reporter_id: 'STU-235359',
+    category_code: 'lab_computer',
+    location: 'Building B - Lab B204',
+    status: 'Open'
+  },
+  [Object: null prototype] {
+    id: 2,
+    reporter_id: 'STU-235359',
+    category_code: 'projector',
+    location: 'Building C - Room C105',
+    status: 'In Progress'
+  },
+  [Object: null prototype] {
+    id: 3,
+    reporter_id: 'STU-235359',
+    category_code: 'campus_wifi',
+    location: 'Engineering Library - Floor 2',
+    status: 'Resolved'
+  },
+  [Object: null prototype] {
+    id: 4,
+    reporter_id: 'STU-235995',
+    category_code: 'network_port',
+    location: 'Building A - Lab A102',
+    status: 'Open'
+  },
+  [Object: null prototype] {
+    id: 5,
+    reporter_id: 'STU-235995',
+    category_code: 'software',
+    location: 'Building B - Lab B108',
+    status: 'In Progress'
+  }
+]
+SUMMARY: { total: 5, open: 2, inProgress: 2, resolved: 1 }

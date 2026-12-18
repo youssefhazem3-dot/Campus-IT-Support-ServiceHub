@@ -1,0 +1,34 @@
+﻿✔ Unauthenticated requests are rejected with 401 AUTH_REQUIRED (955.8521ms)
+✔ J1: Student browses/filters own tickets via GET /api/tickets?status=open and cannot read another student ticket (218.6428ms)
+✔ J2: Valid create persists across server restart; invalid create returns 400 and writes nothing (403.4887ms)
+✔ J3: Staff updates Open -> In Progress -> Resolved; student gets 403; empty resolution note gets 400; closed ticket transition gets 409 (472.0381ms)
+✔ Staff deletes duplicate/invalid ticket (204); student delete blocked (403); CSRF & Origin enforced (436.1908ms)
+✔ Malformed JSON returns 400 INVALID_JSON and oversized body returns 413 PAYLOAD_TOO_LARGE (210.9451ms)
+✔ SQLite persists new tickets across close and reopen without duplicating seed rows (831.2495ms)
+✔ FOREIGN KEY constraints reject unknown reporter_id and category_code (1.7653ms)
+✔ CHECK constraint rejects resolving a ticket without a non-empty resolution note in SQL (1.5151ms)
+✔ transaction ROLLBACK removes inserted ticket and audit entry when an error occurs (1.5242ms)
+✔ audit trail survives ticket deletion with ON DELETE SET NULL and preserved ticket_ref (1.618ms)
+✔ BEGIN IMMEDIATE write lock prevents a second connection from writing concurrently (14.6216ms)
+✔ normalizeStatus accepts case-insensitive and underscore variants (1.1331ms)
+✔ parseTicketId accepts only positive integers (0.2922ms)
+✔ validateNewTicketInput accepts valid boundary-length ticket (1.1061ms)
+✔ validateNewTicketInput rejects missing fields and unknown category (0.2634ms)
+✔ validateStatusUpdateInput rejects Resolved without a non-empty resolution note (0.2977ms)
+✔ validateStatusUpdateInput accepts Open -> In Progress and In Progress -> Resolved with note (0.2274ms)
+✔ validateStatusUpdateInput rejects invalid transitions out of Resolved (0.22ms)
+✔ scrypt password verifiers use unique random salts and never store plaintext in SQLite (1573.8357ms)
+✔ session lifecycle enforces rotation, absolute expiry, and logout revocation (0.8162ms)
+✔ CSRF token matching and Origin validation block cross-site writes (0.2724ms)
+✔ RBAC and ownership policies isolate students and restrict mutations to staff (0.178ms)
+✔ login rate limiter blocks after max failures and resets after success (0.29ms)
+✔ SQL injection payloads in search and login remain harmless bound parameters (1.6173ms)
+✔ frontend renderer avoids untrusted innerHTML sinks for XSS defense (0.4045ms)
+ℹ tests 26
+ℹ suites 0
+ℹ pass 26
+ℹ fail 0
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 2942.1519

@@ -18,6 +18,7 @@ export function startServer({
   });
 
   const shutdown = () => {
+    server.closeAllConnections();
     server.close(() => {
       repo.close();
       process.exit(0);
