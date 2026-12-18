@@ -67,12 +67,16 @@ export function createApp({
   app.use(express.json({ limit: '16kb' }));
 
   // Attach parsed session (if present and unexpired)
-  app.use((req, _res, next) => {
-    const cookies = parseCookies(req.headers.cookie || '');
-    const token = cookies[SESSION_COOKIE];
-    req.sessionToken = token || null;
-    req.session = token ? sessions.get(token) : null;
-    next();
+  app.use(async (req, _res, next) => {
+    try {
+      const cookies = parseCookies(req.headers.cookie || '');
+      const token = cookies[SESSION_COOKIE];
+      req.sessionToken = token || null;
+      req.session = token ? await sessions.get(token) : null;
+      return next();
+    } catch (err) {
+      return next(err);
+    }
   });
 
   function requireAuth(req, res, next) {
@@ -107,7 +111,10 @@ export function createApp({
 
   // Health endpoint
   app.get('/api/health', (_req, res) => {
-    res.status(200).json({ status: 'ok', database: 'sqlite' });
+    res.status(200).json({
+      status: 'ok',
+      database: repo.backend || 'sqlite'
+    });
   });
 
   // Auth endpoints
@@ -141,7 +148,7 @@ export function createApp({
 
       loginLimiter.reset(clientIp, username);
       // Session rotation on login (invalidates any previous session token)
-      const created = sessions.create(authResult.user, req.sessionToken);
+      const created = await sessions.create(authResult.user, req.sessionToken);
       const maxAgeSec = Math.floor(sessions.ttlMs / 1000);
       res.setHeader('Set-Cookie', formatSessionCookie(created.token, maxAgeSec, cookieSecure));
       return res.status(200).json({
@@ -160,10 +167,14 @@ export function createApp({
     });
   });
 
-  app.post('/api/auth/logout', requireAuth, requireCsrf, (req, res) => {
-    sessions.revoke(req.sessionToken);
-    res.setHeader('Set-Cookie', formatClearCookie(cookieSecure));
-    res.status(200).json({ ok: true, message: 'Signed out successfully.' });
+  app.post('/api/auth/logout', requireAuth, requireCsrf, async (req, res, next) => {
+    try {
+      await sessions.revoke(req.sessionToken);
+      res.setHeader('Set-Cookie', formatClearCookie(cookieSecure));
+      return res.status(200).json({ ok: true, message: 'Signed out successfully.' });
+    } catch (err) {
+      return next(err);
+    }
   });
 
   // Categories metadata

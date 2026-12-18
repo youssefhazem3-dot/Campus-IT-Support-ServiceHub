@@ -13,6 +13,8 @@ import {
 } from '../security/security.js';
 
 export function createTicketService(repo) {
+  const isAsyncRepo = repo.backend === 'supabase-postgres';
+
   async function authenticate(username, password) {
     if (typeof username !== 'string' || typeof password !== 'string') {
       return { ok: false, code: 'INVALID_CREDENTIALS', message: 'Invalid username or password.' };
@@ -22,7 +24,7 @@ export function createTicketService(repo) {
       return { ok: false, code: 'INVALID_CREDENTIALS', message: 'Username and password are required.' };
     }
 
-    const userRow = repo.findUserByUsername(trimmedUser);
+    const userRow = await repo.findUserByUsername(trimmedUser);
     if (!userRow) {
       return { ok: false, code: 'INVALID_CREDENTIALS', message: 'Invalid username or password.' };
     }
@@ -44,11 +46,12 @@ export function createTicketService(repo) {
     };
   }
 
-  function listCategories() {
-    return { ok: true, categories: repo.listCategories() };
+  async function listCategories() {
+    const categories = await repo.listCategories();
+    return { ok: true, categories };
   }
 
-  function listTickets(actor, query = {}) {
+  async function listTickets(actor, query = {}) {
     if (!actor) {
       return { ok: false, code: 'AUTH_REQUIRED', message: 'Authentication is required.' };
     }
@@ -69,7 +72,8 @@ export function createTicketService(repo) {
     let categoryFilter = null;
     if (query.category !== undefined && String(query.category).trim() !== '' && String(query.category).toLowerCase() !== 'all') {
       const code = String(query.category).trim();
-      if (!repo.categoryExists(code)) {
+      const exists = await repo.categoryExists(code);
+      if (!exists) {
         return {
           ok: false,
           code: 'VALIDATION_ERROR',
@@ -81,22 +85,22 @@ export function createTicketService(repo) {
     }
 
     const keyword = typeof query.q === 'string' && query.q.trim() !== '' ? query.q.trim().slice(0, 100) : null;
-
-    // Authorization scoping: students ONLY ever see their own tickets.
     const scopedReporterId = actor.role === 'student' ? actor.id : null;
 
-    const tickets = repo.listTickets({
-      reporterId: scopedReporterId,
-      status: statusFilter,
-      category: categoryFilter,
-      q: keyword
-    });
-    const summary = repo.getSummary({ reporterId: scopedReporterId });
+    const [tickets, summary] = await Promise.all([
+      repo.listTickets({
+        reporterId: scopedReporterId,
+        status: statusFilter,
+        category: categoryFilter,
+        q: keyword
+      }),
+      repo.getSummary({ reporterId: scopedReporterId })
+    ]);
 
     return { ok: true, tickets, summary };
   }
 
-  function getTicket(actor, rawId) {
+  async function getTicket(actor, rawId) {
     if (!actor) {
       return { ok: false, code: 'AUTH_REQUIRED', message: 'Authentication is required.' };
     }
@@ -110,7 +114,7 @@ export function createTicketService(repo) {
       };
     }
 
-    const ticket = repo.getTicketById(id);
+    const ticket = await repo.getTicketById(id);
     if (!ticket) {
       return { ok: false, code: 'NOT_FOUND', message: `Ticket #${id} was not found.` };
     }
@@ -118,11 +122,11 @@ export function createTicketService(repo) {
       return { ok: false, code: 'FORBIDDEN', message: 'You do not have permission to view this ticket.' };
     }
 
-    const auditLog = repo.getAuditLog(id);
+    const auditLog = await repo.getAuditLog(id);
     return { ok: true, ticket, auditLog };
   }
 
-  function createTicket(actor, payload) {
+  async function createTicket(actor, payload) {
     if (!actor) {
       return { ok: false, code: 'AUTH_REQUIRED', message: 'Authentication is required.' };
     }
@@ -130,28 +134,38 @@ export function createTicketService(repo) {
       return { ok: false, code: 'FORBIDDEN', message: 'You do not have permission to create tickets.' };
     }
 
-    return repo.transaction(() => {
-      const allowedCategories = repo.listCategories().map((c) => c.code);
-      const validation = validateNewTicketInput(payload, allowedCategories);
-      if (!validation.ok) return validation;
+    if (!isAsyncRepo) {
+      return repo.transaction(() => {
+        const allowedCategories = repo.listCategories().map((c) => c.code);
+        const validation = validateNewTicketInput(payload, allowedCategories);
+        if (!validation.ok) return validation;
 
-      const created = repo.createTicket({
-        reporterId: actor.id,
-        title: validation.data.title,
-        description: validation.data.description,
-        categoryCode: validation.data.categoryCode,
-        location: validation.data.location
+        const created = repo.createTicket({
+          reporterId: actor.id,
+          title: validation.data.title,
+          description: validation.data.description,
+          categoryCode: validation.data.categoryCode,
+          location: validation.data.location
+        });
+        return { ok: true, code: 'CREATED', ticket: created };
       });
+    }
 
-      return {
-        ok: true,
-        code: 'CREATED',
-        ticket: created
-      };
+    const allowedCategories = (await repo.listCategories()).map((c) => c.code);
+    const validation = validateNewTicketInput(payload, allowedCategories);
+    if (!validation.ok) return validation;
+
+    const created = await repo.createTicket({
+      reporterId: actor.id,
+      title: validation.data.title,
+      description: validation.data.description,
+      categoryCode: validation.data.categoryCode,
+      location: validation.data.location
     });
+    return { ok: true, code: 'CREATED', ticket: created };
   }
 
-  function updateTicket(actor, rawId, payload) {
+  async function updateTicket(actor, rawId, payload) {
     if (!actor) {
       return { ok: false, code: 'AUTH_REQUIRED', message: 'Authentication is required.' };
     }
@@ -173,34 +187,46 @@ export function createTicketService(repo) {
       };
     }
 
-    return repo.transaction(() => {
-      const current = repo.getTicketById(id);
-      if (!current) {
-        return { ok: false, code: 'NOT_FOUND', message: `Ticket #${id} was not found.` };
-      }
+    if (!isAsyncRepo) {
+      return repo.transaction(() => {
+        const current = repo.getTicketById(id);
+        if (!current) {
+          return { ok: false, code: 'NOT_FOUND', message: `Ticket #${id} was not found.` };
+        }
+        const validation = validateStatusUpdateInput(current, payload);
+        if (!validation.ok) return validation;
 
-      const validation = validateStatusUpdateInput(current, payload);
-      if (!validation.ok) return validation;
-
-      const updated = repo.updateTicketStatus({
-        id,
-        staffId: actor.id,
-        oldStatus: current.status,
-        status: validation.data.status,
-        resolutionNote: validation.data.resolutionNote
+        const updated = repo.updateTicketStatus({
+          id,
+          staffId: actor.id,
+          oldStatus: current.status,
+          status: validation.data.status,
+          resolutionNote: validation.data.resolutionNote
+        });
+        const auditLog = repo.getAuditLog(id);
+        return { ok: true, code: 'UPDATED', ticket: updated, auditLog };
       });
+    }
 
-      const auditLog = repo.getAuditLog(id);
-      return {
-        ok: true,
-        code: 'UPDATED',
-        ticket: updated,
-        auditLog
-      };
+    const current = await repo.getTicketById(id);
+    if (!current) {
+      return { ok: false, code: 'NOT_FOUND', message: `Ticket #${id} was not found.` };
+    }
+    const validation = validateStatusUpdateInput(current, payload);
+    if (!validation.ok) return validation;
+
+    const updated = await repo.updateTicketStatus({
+      id,
+      staffId: actor.id,
+      oldStatus: current.status,
+      status: validation.data.status,
+      resolutionNote: validation.data.resolutionNote
     });
+    const auditLog = await repo.getAuditLog(id);
+    return { ok: true, code: 'UPDATED', ticket: updated, auditLog };
   }
 
-  function deleteTicket(actor, rawId, reason) {
+  async function deleteTicket(actor, rawId, reason) {
     if (!actor) {
       return { ok: false, code: 'AUTH_REQUIRED', message: 'Authentication is required.' };
     }
@@ -222,26 +248,28 @@ export function createTicketService(repo) {
       };
     }
 
-    return repo.transaction(() => {
-      const current = repo.getTicketById(id);
-      if (!current) {
-        return { ok: false, code: 'NOT_FOUND', message: `Ticket #${id} was not found.` };
-      }
+    const cleanReason =
+      typeof reason === 'string' && reason.trim().length > 0
+        ? reason.trim().slice(0, 300)
+        : 'Deleted by IT staff as duplicate/invalid';
 
-      const cleanReason =
-        typeof reason === 'string' && reason.trim().length > 0
-          ? reason.trim().slice(0, 300)
-          : 'Deleted by IT staff as duplicate/invalid';
-
-      repo.deleteTicket({
-        id,
-        staffId: actor.id,
-        oldStatus: current.status,
-        reason: cleanReason
+    if (!isAsyncRepo) {
+      return repo.transaction(() => {
+        const current = repo.getTicketById(id);
+        if (!current) {
+          return { ok: false, code: 'NOT_FOUND', message: `Ticket #${id} was not found.` };
+        }
+        repo.deleteTicket({ id, staffId: actor.id, oldStatus: current.status, reason: cleanReason });
+        return { ok: true, code: 'DELETED', deletedId: id };
       });
+    }
 
-      return { ok: true, code: 'DELETED', deletedId: id };
-    });
+    const current = await repo.getTicketById(id);
+    if (!current) {
+      return { ok: false, code: 'NOT_FOUND', message: `Ticket #${id} was not found.` };
+    }
+    await repo.deleteTicket({ id, staffId: actor.id, oldStatus: current.status, reason: cleanReason });
+    return { ok: true, code: 'DELETED', deletedId: id };
   }
 
   return {
