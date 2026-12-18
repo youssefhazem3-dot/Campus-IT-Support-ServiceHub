@@ -1,0 +1,314 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Campus IT Support ServiceHub | MSA University</title>
+  <link rel="stylesheet" href="/styles.css">
+</head>
+<body>
+  <a class="skip-link" href="#main-content">Skip to main content</a>
+
+  <header class="site-header">
+    <div class="container header-inner">
+      <div class="brand">
+        <span class="brand-mark" aria-hidden="true">IT</span>
+        <div>
+          <h1 class="brand-title">Campus IT Support ServiceHub</h1>
+          <p class="brand-subtitle">MSA University &middot; Lab, Wi-Fi &amp; Classroom Maintenance Desk</p>
+        </div>
+      </div>
+
+      <nav class="header-nav" aria-label="Session controls" id="session-controls" hidden>
+        <div class="user-pill">
+          <span id="nav-user-name" class="user-name"></span>
+          <span id="nav-user-role" class="role-badge"></span>
+        </div>
+        <button type="button" id="logout-btn" class="btn btn-outline">Sign Out</button>
+      </nav>
+    </div>
+  </header>
+
+  <main id="main-content" class="container main-content">
+    <div id="status-banner" class="status-banner" role="status" aria-live="polite" hidden></div>
+
+    <!-- Sign-in View -->
+    <section id="login-view" class="login-section" aria-labelledby="login-heading">
+      <div class="card login-card">
+        <h2 id="login-heading">Sign in to ServiceHub</h2>
+        <p class="muted">
+          Use one of the prepared university student or IT staff accounts to submit, track, or resolve campus IT tickets.
+        </p>
+
+        <form id="login-form" novalidate>
+          <div class="form-group">
+            <label for="login-username">Username</label>
+            <input
+              id="login-username"
+              name="username"
+              type="text"
+              autocomplete="username"
+              required
+              placeholder="e.g. student1 or staff1"
+            >
+          </div>
+
+          <div class="form-group">
+            <label for="login-password">Password</label>
+            <input
+              id="login-password"
+              name="password"
+              type="password"
+              autocomplete="current-password"
+              required
+              placeholder="Enter account password"
+            >
+          </div>
+
+          <p id="login-error" class="form-error" role="alert" hidden></p>
+
+          <button type="submit" id="login-submit-btn" class="btn btn-primary btn-block">Sign In</button>
+        </form>
+
+        <div class="demo-accounts" aria-labelledby="demo-accounts-heading">
+          <h3 id="demo-accounts-heading">Prepared Demo Accounts (Local Coursework)</h3>
+          <p class="muted small">Select an account to populate the sign-in fields:</p>
+          <div class="demo-account-grid">
+            <button type="button" class="btn btn-chip" data-demo-user="student1" data-demo-pass="Student1@MSA2026">
+              Student 1 (Yousef)
+            </button>
+            <button type="button" class="btn btn-chip" data-demo-user="student2" data-demo-pass="Student2@MSA2026">
+              Student 2 (Omar)
+            </button>
+            <button type="button" class="btn btn-chip" data-demo-user="staff1" data-demo-pass="Staff1@MSA2026">
+              IT Staff 1 (Eng. Karim)
+            </button>
+            <button type="button" class="btn btn-chip" data-demo-user="staff2" data-demo-pass="Staff2@MSA2026">
+              IT Staff 2 (Eng. Nadia)
+            </button>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- Authenticated Dashboard View -->
+    <section id="dashboard-view" class="dashboard-section" aria-labelledby="dashboard-heading" hidden>
+      <div class="dashboard-top">
+        <div>
+          <h2 id="dashboard-heading">Support Tickets</h2>
+          <p id="dashboard-scope-note" class="muted"></p>
+        </div>
+        <button type="button" id="open-create-btn" class="btn btn-primary">+ New Support Ticket</button>
+      </div>
+
+      <!-- Derived SQL Summary Metrics -->
+      <section class="summary-grid" aria-label="Ticket status summary">
+        <article class="stat-card">
+          <p class="stat-label">Total Tickets</p>
+          <p id="stat-total" class="stat-value">0</p>
+        </article>
+        <article class="stat-card stat-open">
+          <p class="stat-label">Open</p>
+          <p id="stat-open" class="stat-value">0</p>
+        </article>
+        <article class="stat-card stat-progress">
+          <p class="stat-label">In Progress</p>
+          <p id="stat-progress" class="stat-value">0</p>
+        </article>
+        <article class="stat-card stat-resolved">
+          <p class="stat-label">Resolved</p>
+          <p id="stat-resolved" class="stat-value">0</p>
+        </article>
+      </section>
+
+      <!-- J1: Search and Filter Controls -->
+      <section class="card filter-panel" aria-labelledby="filters-heading">
+        <h3 id="filters-heading" class="sr-only">Search and Filter Tickets</h3>
+        <form id="filter-form" class="filter-grid">
+          <div class="form-group">
+            <label for="filter-search">Keyword or Ticket ID</label>
+            <input
+              id="filter-search"
+              name="q"
+              type="search"
+              placeholder="Search title, room, or #ID..."
+            >
+          </div>
+
+          <div class="form-group">
+            <label for="filter-status">Status</label>
+            <select id="filter-status" name="status">
+              <option value="all">All Statuses</option>
+              <option value="Open">Open</option>
+              <option value="In Progress">In Progress</option>
+              <option value="Resolved">Resolved</option>
+            </select>
+          </div>
+
+          <div class="form-group">
+            <label for="filter-category">Category</label>
+            <select id="filter-category" name="category">
+              <option value="all">All Categories</option>
+            </select>
+          </div>
+
+          <div class="filter-actions">
+            <button type="submit" class="btn btn-secondary">Apply</button>
+            <button type="button" id="clear-filters-btn" class="btn btn-outline">Reset</button>
+          </div>
+        </form>
+      </section>
+
+      <!-- Ticket Results List -->
+      <section aria-labelledby="results-heading">
+        <div class="results-header">
+          <h3 id="results-heading">Matching Tickets</h3>
+          <p id="results-count" class="muted small"></p>
+        </div>
+
+        <div id="ticket-list" class="ticket-grid"></div>
+        <div id="empty-state" class="card empty-state" hidden>
+          <h4>No matching tickets found</h4>
+          <p class="muted">Try adjusting your search or filter criteria, or submit a new IT support ticket.</p>
+        </div>
+      </section>
+    </section>
+  </main>
+
+  <!-- J2: Create Ticket Modal Dialog -->
+  <dialog id="create-dialog" class="modal-dialog" aria-labelledby="create-dialog-title">
+    <div class="modal-header">
+      <h2 id="create-dialog-title">Submit New IT Support Ticket</h2>
+      <button type="button" class="btn btn-icon" id="close-create-btn" aria-label="Close dialog">&times;</button>
+    </div>
+
+    <form id="create-ticket-form" class="modal-body" novalidate>
+      <div class="form-group">
+        <label for="ticket-title">Ticket Title <span aria-hidden="true">*</span></label>
+        <input id="ticket-title" name="title" type="text" required minlength="5" maxlength="120" placeholder="e.g. Lab B204 projector has no HDMI signal">
+        <p id="err-title" class="field-error" role="alert" hidden></p>
+      </div>
+
+      <div class="form-row">
+        <div class="form-group">
+          <label for="ticket-category">Category <span aria-hidden="true">*</span></label>
+          <select id="ticket-category" name="category" required>
+            <option value="">Select a category...</option>
+          </select>
+          <p id="err-category" class="field-error" role="alert" hidden></p>
+        </div>
+
+        <div class="form-group">
+          <label for="ticket-location">Campus Room / Location <span aria-hidden="true">*</span></label>
+          <input id="ticket-location" name="location" type="text" required minlength="2" maxlength="100" placeholder="e.g. Building B - Lab B204">
+          <p id="err-location" class="field-error" role="alert" hidden></p>
+        </div>
+      </div>
+
+      <div class="form-group">
+        <label for="ticket-description">Problem Description <span aria-hidden="true">*</span></label>
+        <textarea id="ticket-description" name="description" rows="4" required minlength="10" maxlength="2000" placeholder="Describe the technical issue, workstation number, and what you observed..."></textarea>
+        <p id="err-description" class="field-error" role="alert" hidden></p>
+      </div>
+
+      <p id="create-general-error" class="form-error" role="alert" hidden></p>
+
+      <div class="modal-footer">
+        <button type="button" class="btn btn-outline" id="cancel-create-btn">Cancel</button>
+        <button type="submit" class="btn btn-primary" id="submit-create-btn">Submit Ticket</button>
+      </div>
+    </form>
+  </dialog>
+
+  <!-- J3: Ticket Detail & Staff Review Modal Dialog -->
+  <dialog id="detail-dialog" class="modal-dialog modal-wide" aria-labelledby="detail-dialog-title">
+    <div class="modal-header">
+      <div>
+        <p id="detail-ticket-id" class="ticket-id-label"></p>
+        <h2 id="detail-dialog-title">Ticket Details</h2>
+      </div>
+      <button type="button" class="btn btn-icon" id="close-detail-btn" aria-label="Close details">&times;</button>
+    </div>
+
+    <div class="modal-body">
+      <div class="detail-meta-grid">
+        <div><span class="meta-label">Status</span><span id="detail-status" class="status-badge"></span></div>
+        <div><span class="meta-label">Category</span><span id="detail-category"></span></div>
+        <div><span class="meta-label">Location</span><span id="detail-location"></span></div>
+        <div><span class="meta-label">Reported By</span><span id="detail-reporter"></span></div>
+        <div><span class="meta-label">Created</span><span id="detail-created"></span></div>
+        <div><span class="meta-label">Last Updated</span><span id="detail-updated"></span></div>
+      </div>
+
+      <div class="detail-block">
+        <h3>Problem Description</h3>
+        <p id="detail-description" class="detail-text"></p>
+      </div>
+
+      <div class="detail-block" id="detail-resolution-block" hidden>
+        <h3>IT Resolution Note</h3>
+        <p id="detail-resolution-note" class="detail-text resolution-box"></p>
+      </div>
+
+      <!-- Staff-Only J3 Update & Delete Section -->
+      <section id="staff-actions-panel" class="staff-panel" aria-labelledby="staff-actions-heading" hidden>
+        <h3 id="staff-actions-heading">IT Staff Review &amp; Status Update</h3>
+        <p id="staff-closed-notice" class="muted small" hidden>
+          This ticket is already Resolved. Status transitions from Resolved are locked to preserve resolution integrity.
+        </p>
+
+        <form id="staff-update-form" novalidate>
+          <div class="form-group">
+            <label for="update-status">New Status</label>
+            <select id="update-status" name="status">
+              <option value="In Progress">In Progress</option>
+              <option value="Resolved">Resolved</option>
+            </select>
+            <p id="err-update-status" class="field-error" role="alert" hidden></p>
+          </div>
+
+          <div class="form-group">
+            <label for="update-note">Resolution / Progress Note</label>
+            <textarea
+              id="update-note"
+              name="resolutionNote"
+              rows="3"
+              maxlength="1000"
+              placeholder="Required when marking a ticket Resolved. Summarize the fix or progress..."
+            ></textarea>
+            <p id="err-update-note" class="field-error" role="alert" hidden></p>
+          </div>
+
+          <p id="staff-update-error" class="form-error" role="alert" hidden></p>
+
+          <div class="staff-form-actions">
+            <button type="submit" id="save-update-btn" class="btn btn-primary">Save Status Update</button>
+          </div>
+        </form>
+
+        <div class="danger-zone">
+          <div>
+            <strong>Remove Duplicate / Invalid Ticket</strong>
+            <p class="muted small">Deletes the ticket record while retaining a deletion entry in the audit log.</p>
+          </div>
+          <button type="button" id="delete-ticket-btn" class="btn btn-danger">Delete Ticket</button>
+        </div>
+      </section>
+
+      <!-- Audit Log History -->
+      <section class="detail-block" aria-labelledby="audit-heading">
+        <h3 id="audit-heading">Activity Audit Log</h3>
+        <ol id="detail-audit-list" class="audit-list"></ol>
+      </section>
+    </div>
+  </dialog>
+
+  <footer class="site-footer">
+    <div class="container footer-inner">
+      <p>Campus IT Support ServiceHub &middot; CSE362c / CSE5531 Fall 2026 &middot; Local SQLite Persistence</p>
+    </div>
+  </footer>
+
+  <script type="module" src="/js/main.js"></script>
+</body>
+</html>
