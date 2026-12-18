@@ -217,22 +217,22 @@ The application follows the layered backend architecture taught in Lectures 09, 
 \begin{figure}[H]
 \centering
 \begin{tikzpicture}[
-  node distance=0.55cm and 0.6cm,
-  box/.style={rectangle, rounded corners=4pt, draw=msanavy, fill=codebg, thick, minimum height=0.95cm, text width=2.45cm, align=center, font=\footnotesize\bfseries},
-  sec/.style={rectangle, rounded corners=4pt, draw=msateal, fill=msateal!10, thick, minimum height=0.95cm, text width=2.45cm, align=center, font=\footnotesize\bfseries},
-  db/.style={cylinder, shape border rotate=90, aspect=0.25, draw=msanavy, fill=msanavy!8, thick, minimum height=1.1cm, text width=2.1cm, align=center, font=\footnotesize\bfseries},
+  node distance=1.1cm and 1.2cm,
+  box/.style={rectangle, rounded corners=4pt, draw=msanavy, fill=codebg, thick, minimum height=0.95cm, text width=2.55cm, align=center, font=\footnotesize\bfseries},
+  sec/.style={rectangle, rounded corners=4pt, draw=msateal, fill=msateal!10, thick, minimum height=0.95cm, text width=2.55cm, align=center, font=\footnotesize\bfseries},
+  db/.style={cylinder, shape border rotate=90, aspect=0.25, draw=msanavy, fill=msanavy!8, thick, minimum height=1.1cm, text width=2.2cm, align=center, font=\footnotesize\bfseries},
   arr/.style={-{Stealth[length=2.4mm]}, thick, color=msanavy}
 ]
   \node[box] (ui) {Browser UI\\{\scriptsize HTML5 / CSS3 / JS}};
   \node[sec, right=of ui] (api) {Express API +\\Security Gate\\{\scriptsize Session / CSRF}};
   \node[box, right=of api] (svc) {Controller +\\Ticket Service\\{\scriptsize RBAC / Txn}};
-  \node[box, below=0.8cm of svc] (rules) {Pure Domain\\Rules\\{\scriptsize rules.js}};
-  \node[db, left=1.2cm of rules] (sqlite) {SQLite\\Repository\\{\scriptsize STRICT / WAL}};
+  \node[box, below=1.0cm of svc] (rules) {Pure Domain\\Rules\\{\scriptsize rules.js}};
+  \node[db, below=1.0cm of api] (sqlite) {SQLite\\Repository\\{\scriptsize STRICT / WAL}};
 
-  \draw[arr] (ui) -- node[above, font=\scriptsize]{HTTP JSON} (api);
+  \draw[arr] (ui) -- node[above=2pt, font=\scriptsize]{HTTP JSON} (api);
   \draw[arr] (api) -- (svc);
   \draw[arr] (svc) -- (rules);
-  \draw[arr] (svc.south west) -- node[above left, font=\scriptsize]{BEGIN IMMEDIATE} (sqlite.north east);
+  \draw[arr] (svc.south west) -- node[below right, font=\scriptsize, yshift=2pt]{BEGIN IMMEDIATE} (sqlite.north east);
 \end{tikzpicture}
 \caption{Cross-layer architecture showing separation of UI, security boundary, domain rules, and SQLite persistence.}
 \label{fig:arch}
@@ -516,7 +516,7 @@ Sessions & Token theft / fixation / replay & 256-bit random tokens stored as SHA
 Ticket Records & Unauthorized read or staff escalation & Pure RBAC/ownership functions (\texttt{canReadTicket}, \texttt{canUpdateTicket}, \texttt{canDeleteTicket}); student queries always inject \texttt{reporter\_id = actor.id}. & \texttt{api.integration.test.js} verifies \texttt{403} for cross-student read and student \texttt{PATCH}/\texttt{DELETE}. \\
 Write Routes & Cross-Site Request Forgery (CSRF) & Session-bound 256-bit \texttt{X-CSRF-Token} header checked with \texttt{timingSafeEqual} plus \texttt{Origin} host check on all \texttt{POST}/\texttt{PATCH}/\texttt{DELETE} routes. & \texttt{api.integration.test.js} verifies missing CSRF and foreign \texttt{Origin} both return \texttt{403}. \\
 Database & SQL Injection & Prepared statements with \texttt{?} parameter binding for every query; strict body size limit (\texttt{16kb}). & \texttt{security.test.js} feeds \texttt{' OR 1=1 --} into login and search with zero leakage. \\
-Browser DOM & Cross-Site Scripting (XSS) & Strict \texttt{Content-Security-Policy} (\texttt{script-src 'self'}) and zero \texttt{innerHTML} sinks in \texttt{render.js}. & \texttt{security.test.js} statically verifies absence of HTML sink assignments. \\
+Browser DOM & Cross-Site Scripting (XSS) & Strict CSP (\texttt{script-src 'self'}) and zero \texttt{innerHTML} sinks in \texttt{render.js}. & \texttt{security.test.js} statically verifies absence of HTML sink assignments. \\
 Availability & Brute-force login & Per-IP/username login rate limiter blocking after 5 failed attempts (\texttt{429}) and resetting on valid login. & \texttt{security.test.js} verifies throttle and reset behavior. \\
 \bottomrule
 \end{tabularx}
