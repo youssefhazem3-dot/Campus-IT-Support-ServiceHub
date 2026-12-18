@@ -1,0 +1,606 @@
+\documentclass[12pt,a4paper]{article}
+
+\usepackage[utf8]{inputenc}
+\usepackage[T1]{fontenc}
+\usepackage[margin=1in]{geometry}
+\usepackage{graphicx}
+\usepackage{booktabs}
+\usepackage{longtable}
+\usepackage{array}
+\usepackage{tabularx}
+\usepackage{xcolor}
+\usepackage{listings}
+\usepackage{hyperref}
+\usepackage{float}
+\usepackage{titlesec}
+\usepackage{fancyhdr}
+\usepackage{tikz}
+\usetikzlibrary{arrows.meta,positioning,shapes.geometric,fit}
+
+\definecolor{msanavy}{HTML}{0F2942}
+\definecolor{msateal}{HTML}{007F78}
+\definecolor{codebg}{HTML}{F6F8FA}
+\definecolor{codeborder}{HTML}{D0D7DE}
+\definecolor{codekw}{HTML}{0B5394}
+\definecolor{codestr}{HTML}{116437}
+\definecolor{codecmt}{HTML}{5C6B7A}
+
+\hypersetup{
+  colorlinks=true,
+  linkcolor=msanavy,
+  urlcolor=msateal,
+  pdftitle={Campus IT Support ServiceHub - CSE5531/CSE362c Project Report},
+  pdfauthor={Yousef Hazem Hanafi Ibrahem, Omar Mohamed Abdelkarim Hassan}
+}
+
+\titleformat{\section}{\large\bfseries\color{msanavy}}{\thesection.}{0.5em}{}[\titlerule]
+\titleformat{\subsection}{\normalsize\bfseries\color{msateal}}{\thesubsection}{0.5em}{}
+
+\pagestyle{fancy}
+\fancyhf{}
+\lhead{\small\color{codecmt}Campus IT Support ServiceHub}
+\rhead{\small\color{codecmt}CSE5531 / CSE362c | Fall 2026}
+\cfoot{\small\thepage}
+\renewcommand{\headrulewidth}{0.4pt}
+
+\lstdefinelanguage{JavaScript}{
+  keywords={async, await, const, let, var, function, return, if, else, try, catch, finally, throw, import, export, from, new, typeof, of, for, switch, case, default},
+  sensitive=true,
+  comment=[l]{//},
+  morecomment=[s]{/*}{*/},
+  morestring=[b]',
+  morestring=[b]",
+  morestring=[b]`
+}
+
+\lstset{
+  backgroundcolor=\color{codebg},
+  frame=single,
+  rulecolor=\color{codeborder},
+  basicstyle=\ttfamily\footnotesize,
+  keywordstyle=\color{codekw}\bfseries,
+  stringstyle=\color{codestr},
+  commentstyle=\color{codecmt}\itshape,
+  breaklines=true,
+  showstringspaces=false,
+  tabsize=2,
+  captionpos=b,
+  xleftmargin=0.4em,
+  xrightmargin=0.4em
+}
+
+\begin{document}
+
+% ==================== COVER PAGE ====================
+\begin{titlepage}
+  \centering
+  \vspace*{0.8cm}
+  {\Large\bfseries\color{msanavy} October University for Modern Sciences and Arts (MSA)\par}
+  \vspace{0.25cm}
+  {\large Faculty of Engineering\par}
+  {\normalsize Department of Computer Systems Engineering\par}
+  \vspace{1.6cm}
+
+  {\color{msateal}\rule{\textwidth}{1.5pt}\par}
+  \vspace{0.7cm}
+  {\Huge\bfseries\color{msanavy} Campus IT Support ServiceHub\par}
+  \vspace{0.35cm}
+  {\Large Technical Project Report\par}
+  \vspace{0.7cm}
+  {\color{msateal}\rule{\textwidth}{1.5pt}\par}
+
+  \vspace{1.2cm}
+  {\large\bfseries Course:} CSE5531 / CSE362c: Web Design Concepts\\
+  {\large\bfseries Instructor:} Dr. Ahmed Ayoub\\
+  {\large\bfseries Semester:} Fall 2026
+
+  \vspace{1.4cm}
+  \begin{tabular}{@{}lll@{}}
+    \toprule
+    \textbf{Student Name} & \textbf{Student ID} & \textbf{University Email} \\
+    \midrule
+    Yousef Hazem Hanafi Ibrahem & 235359 & \texttt{youssef.hazem3@msa.edu.eg} \\
+    Omar Mohamed Abdelkarim Hassan & 235995 & \texttt{omar.mohamed195@msa.edu.eg} \\
+    \bottomrule
+  \end{tabular}
+
+  \vspace{1.2cm}
+  \textbf{GitHub Repository:} \\
+  \url{https://github.com/youssefhazem3-dot/Campus-IT-Support-ServiceHub}\\
+  \textbf{Submitted Version Tag:} \texttt{v1.0.0}
+
+  \vfill
+  {\normalsize December 2026\par}
+\end{titlepage}
+
+\tableofcontents
+\newpage
+
+% ==================== 1. EXECUTIVE SUMMARY ====================
+\section{Executive Summary}
+
+Campus IT Support ServiceHub is a local, ticket-based web application built for university students and campus IT technicians to report, track, and resolve technical issues across computer laboratories, classrooms, and campus Wi-Fi zones. The application solves a recurring operational gap: students often report broken workstations, flickering HDMI projectors, or inactive Ethernet ports informally, which leaves students without status visibility and IT technicians without a centralized queue.
+
+The system implements all three required ServiceHub user journeys (J1 Browse/Discover, J2 Create/Submit, and J3 Review/Update) alongside staff ticket deletion, relational SQLite persistence, role-based access control, and browser-level defenses. The backend uses Node.js 24, Express 5, and the built-in \texttt{node:sqlite} driver (\texttt{DatabaseSync}) structured into separate domain rules, security controls, transactional services, controllers, and a SQL repository. The frontend uses semantic HTML5, responsive CSS3, and modular vanilla JavaScript with zero external UI frameworks.
+
+Verification covers 26 automated tests under \texttt{node --test} (domain validation, SQLite constraints, transaction rollback, write-lock contention, password hashing, session lifecycle, CSRF/Origin checks, RBAC isolation, and full HTTP restart persistence) together with live desktop (1280$\times$800) and mobile (375$\times$812) browser checks.
+
+% ==================== 2. INTRODUCTION & SCOPE ====================
+\section{Introduction and Project Scope}
+
+\subsection{Problem Statement and Intended Users}
+Technical equipment across campus labs and lecture halls fails regularly. When students report these issues verbally or through informal messages, requests are easily lost and duplicate reports accumulate. Two user groups interact with the application through prepared accounts:
+\begin{itemize}
+  \item \textbf{University Students:} Sign in, inspect only their own tickets, filter by status/category/keyword, and submit new support requests with campus room details.
+  \item \textbf{Campus IT Support Staff:} Sign in, view the full campus ticket queue, progress tickets from \texttt{Open} to \texttt{In Progress} and \texttt{Resolved} with mandatory resolution notes, inspect per-ticket audit logs, and delete duplicate or invalid entries.
+\end{itemize}
+
+\subsection{Included and Excluded Scope}
+Table~\ref{tab:scope} summarizes the approved project boundaries from the proposal.
+
+\begin{table}[H]
+\centering
+\caption{Approved Project Scope Boundaries}
+\label{tab:scope}
+\begin{tabularx}{\textwidth}{@{}lX@{}}
+\toprule
+\textbf{Category} & \textbf{Scope Items} \\
+\midrule
+Included & Prepared student/staff sign-in with salted \texttt{scrypt} verifiers; responsive desktop and mobile ticket dashboard with search, status/category filters, empty state, and ticket detail modal; ticket creation (title, category, location, description); server-side validation and structured API errors; IT staff status updates with mandatory resolution note on \texttt{Resolved}; staff deletion of duplicate/invalid tickets with audit preservation; persistent on-disk SQLite database with reproducible schema and seed data. \\
+\midrule
+Excluded & Email/SMS notifications, binary file uploads, live chat, automatic technician assignment, external university SSO/ERP integrations, TLS termination, and public production hosting. \\
+\bottomrule
+\end{tabularx}
+\end{table}
+
+% ==================== 3. REQUIREMENTS ====================
+\section{Functional and Non-Functional Requirements}
+
+\subsection{Functional Requirements}
+Table~\ref{tab:fr} maps each functional requirement to its user journey, API route, and verification method.
+
+\begin{table}[H]
+\centering
+\caption{Functional Requirements (FR)}
+\label{tab:fr}
+\footnotesize
+\begin{tabularx}{\textwidth}{@{}llXl@{}}
+\toprule
+\textbf{ID} & \textbf{Journey} & \textbf{Requirement Description} & \textbf{Route / Verification} \\
+\midrule
+FR-01 & Auth & Users authenticate with username and password against salted \texttt{scrypt} verifiers and receive an \texttt{HttpOnly} session cookie plus a CSRF token. & \texttt{POST /api/auth/login} \\
+FR-02 & Auth & Authenticated users can inspect their active session and sign out, immediately revoking the server-side session token. & \texttt{GET /api/auth/me}, \texttt{POST /api/auth/logout} \\
+FR-03 & J1 & Signed-in students browse, search by keyword/ID, and filter their own tickets by status (\texttt{Open}, \texttt{In Progress}, \texttt{Resolved}) and category. & \texttt{GET /api/tickets} \\
+FR-04 & J1 & Student listings and detail lookups are restricted to the authenticated student's own \texttt{reporter\_id}; accessing another student's ticket returns \texttt{403}. & \texttt{GET /api/tickets/:id} \\
+FR-05 & J2 & Signed-in users submit new tickets with title, allowed category, room/location, and description. The server validates input, binds the session user as reporter, sets status \texttt{Open}, and persists to SQLite (\texttt{201}). & \texttt{POST /api/tickets} \\
+FR-06 & J2 & Invalid ticket submissions return HTTP \texttt{400} with per-field error messages and insert zero rows into the database. & \texttt{POST /api/tickets} \\
+FR-07 & J3 & Authorized IT staff update ticket status (\texttt{Open} $\rightarrow$ \texttt{In Progress} $\rightarrow$ \texttt{Resolved}) and attach progress/resolution notes. & \texttt{PATCH /api/tickets/:id} \\
+FR-08 & J3 & Marking a ticket \texttt{Resolved} without a non-empty resolution note is rejected with HTTP \texttt{400}, leaving the database row unchanged. & Rules + SQLite \texttt{CHECK} \\
+FR-09 & J3 & Attempting to transition an already \texttt{Resolved} ticket is rejected with HTTP \texttt{409 Conflict}. Students attempting \texttt{PATCH} or \texttt{DELETE} receive \texttt{403 Forbidden}. & \texttt{PATCH/DELETE /api/tickets/:id} \\
+FR-10 & CRUD & IT staff can delete duplicate or invalid tickets (\texttt{204 No Content}) while preserving a \texttt{DELETED} entry in \texttt{ticket\_audit\_log}. & \texttt{DELETE /api/tickets/:id} \\
+\bottomrule
+\end{tabularx}
+\end{table}
+
+\subsection{Non-Functional Requirements}
+Table~\ref{tab:nfr} documents the system's quality, persistence, security, and usability constraints.
+
+\begin{table}[H]
+\centering
+\caption{Non-Functional Requirements (NFR)}
+\label{tab:nfr}
+\footnotesize
+\begin{tabularx}{\textwidth}{@{}llX@{}}
+\toprule
+\textbf{ID} & \textbf{Quality Attribute} & \textbf{Specification} \\
+\midrule
+NFR-01 & Durability & Committed ticket records and audit logs survive normal server restarts and database close/reopen cycles on disk (\texttt{data/servicehub.sqlite}). \\
+NFR-02 & Data Integrity & Schema constraints (\texttt{STRICT}, \texttt{PRIMARY KEY}, \texttt{FOREIGN KEY}, \texttt{CHECK}) and \texttt{BEGIN IMMEDIATE} transactions prevent invalid rows, partial writes, and check-then-act races. \\
+NFR-03 & Security (CIA) & Plaintext passwords are never stored. Sessions store only SHA-256 token digests with a 15-minute expiry. Writes enforce CSRF token matching and \texttt{Origin} checks. Bound SQL prevents SQL injection, and \texttt{textContent} prevents DOM XSS. \\
+NFR-04 & Responsiveness & The interface renders cleanly at both desktop (1280px) and mobile (375px) viewports with zero horizontal overflow. \\
+NFR-05 & Accessibility & Semantic landmarks, explicit \texttt{<label for>} associations, native \texttt{<button>} and \texttt{<dialog>} elements, visible \texttt{:focus-visible} outlines, and \texttt{role="status"} live announcements support keyboard operation. \\
+NFR-06 & Maintainability & Pure domain rules, repository SQL, security policies, transport controllers, and frontend modules are isolated so storage or transport changes do not require rewriting business logic. \\
+NFR-07 & Reproducibility & A fresh clone runs locally on Node.js $\ge$ 22.13 via \texttt{npm install}, \texttt{npm test}, and \texttt{npm start} with zero external database services. \\
+\bottomrule
+\end{tabularx}
+\end{table}
+
+% ==================== 4. SYSTEM ARCHITECTURE ====================
+\section{System Design and Architecture}
+
+The application follows the layered backend architecture taught in Lectures 09, 10, and 11. Each request passes through an explicit trust boundary before touching domain logic or SQLite storage, as illustrated in Figure~\ref{fig:arch}.
+
+\begin{figure}[H]
+\centering
+\begin{tikzpicture}[
+  node distance=0.55cm and 0.6cm,
+  box/.style={rectangle, rounded corners=4pt, draw=msanavy, fill=codebg, thick, minimum height=0.95cm, text width=2.45cm, align=center, font=\footnotesize\bfseries},
+  sec/.style={rectangle, rounded corners=4pt, draw=msateal, fill=msateal!10, thick, minimum height=0.95cm, text width=2.45cm, align=center, font=\footnotesize\bfseries},
+  db/.style={cylinder, shape border rotate=90, aspect=0.25, draw=msanavy, fill=msanavy!8, thick, minimum height=1.1cm, text width=2.1cm, align=center, font=\footnotesize\bfseries},
+  arr/.style={-{Stealth[length=2.4mm]}, thick, color=msanavy}
+]
+  \node[box] (ui) {Browser UI\\{\scriptsize HTML5 / CSS3 / JS}};
+  \node[sec, right=of ui] (api) {Express API +\\Security Gate\\{\scriptsize Session / CSRF}};
+  \node[box, right=of api] (svc) {Controller +\\Ticket Service\\{\scriptsize RBAC / Txn}};
+  \node[box, below=0.8cm of svc] (rules) {Pure Domain\\Rules\\{\scriptsize rules.js}};
+  \node[db, left=1.2cm of rules] (sqlite) {SQLite\\Repository\\{\scriptsize STRICT / WAL}};
+
+  \draw[arr] (ui) -- node[above, font=\scriptsize]{HTTP JSON} (api);
+  \draw[arr] (api) -- (svc);
+  \draw[arr] (svc) -- (rules);
+  \draw[arr] (svc.south west) -- node[above left, font=\scriptsize]{BEGIN IMMEDIATE} (sqlite.north east);
+\end{tikzpicture}
+\caption{Cross-layer architecture showing separation of UI, security boundary, domain rules, and SQLite persistence.}
+\label{fig:arch}
+\end{figure}
+
+Table~\ref{tab:modules} lists the exact responsibility of each source module in the repository.
+
+\begin{table}[H]
+\centering
+\caption{Source Code Module Organization}
+\label{tab:modules}
+\footnotesize
+\begin{tabularx}{\textwidth}{@{}lX@{}}
+\toprule
+\textbf{File Path} & \textbf{Engineering Responsibility} \\
+\midrule
+\texttt{src/db/schema.sql} & Defines the four \texttt{STRICT} SQLite tables, foreign keys, \texttt{CHECK} constraints, and lookup indexes. \\
+\texttt{src/db/seed.sql} & Populates the six normalized IT support categories via \texttt{INSERT OR IGNORE}. \\
+\texttt{src/db/repository.js} & Opens \texttt{DatabaseSync}, enables \texttt{PRAGMA} rules, runs one-time \texttt{user\_version} seeding, wraps writes in \texttt{BEGIN IMMEDIATE}, and executes bound prepared statements. \\
+\texttt{src/db/reset-db.js} & Utility script to remove and cleanly re-initialize \texttt{data/servicehub.sqlite}. \\
+\texttt{src/domain/rules.js} & Pure functions validating new tickets, status transitions, and mandatory resolution notes (no SQL/HTTP/DOM). \\
+\texttt{src/security/security.js} & Salted \texttt{scrypt} hashing, \texttt{timingSafeEqual}, server-side session store, CSRF/Origin checks, login rate limiter, and pure RBAC policies. \\
+\texttt{src/services/ticketService.js} & Orchestrates authorization checks, domain rule evaluation, and atomic repository transactions. \\
+\texttt{src/controllers/ticketController.js} & Maps domain outcomes (\texttt{CREATED}, \texttt{VALIDATION\_ERROR}, \texttt{FORBIDDEN}, \texttt{INVALID\_STATUS\_TRANSITION}) to HTTP status codes. \\
+\texttt{src/app.js}, \texttt{src/server.js} & Express 5 app factory with security headers, JSON size limits, routes, controlled error handler, and local server entry point. \\
+\texttt{public/index.html}, \texttt{styles.css} & Semantic HTML5 landmarks, native \texttt{<dialog>} modals, and responsive CSS3 grid layout. \\
+\texttt{public/js/api.js}, \texttt{state.js}, \texttt{render.js}, \texttt{main.js} & Modular client architecture: fetch wrapper with CSRF headers, explicit state + stale-request sequence counter, XSS-safe \texttt{textContent} renderer, and event handlers. \\
+\bottomrule
+\end{tabularx}
+\end{table}
+
+% ==================== 5. DATABASE SETUP & HOW IT WORKS ====================
+\section{Database Setup, Schema Design, and Transactional Operation}
+
+Relational persistence is the core reliability foundation of Campus IT Support ServiceHub. Following Lecture 10 (\textit{Database Integration and REST APIs}), the application uses SQLite via Node.js 24's built-in \texttt{node:sqlite} module (\texttt{DatabaseSync}). This eliminates external database daemon configuration during local grading while delivering genuine on-disk durability, relational constraints, and ACID transactions.
+
+\subsection{Relational Data Model and Entity Relationships}
+The schema models four normalized tables rather than storing flat arrays or duplicating text labels:
+\begin{enumerate}
+  \item \textbf{\texttt{users}:} Stores prepared student and IT staff accounts with stable text IDs (\texttt{STU-235359}, \texttt{STAFF-01}), unique usernames/emails, constrained roles (\texttt{'student'} or \texttt{'staff'}), and salted \texttt{scrypt} verifiers (\texttt{password\_salt} and \texttt{password\_hash}).
+  \item \textbf{\texttt{categories}:} Normalized lookup table of valid IT issue domains (\texttt{lab\_computer}, \texttt{campus\_wifi}, \texttt{projector}, \texttt{software}, \texttt{network\_port}, \texttt{other}). Referencing \texttt{categories(code)} via a foreign key guarantees no ticket can store an arbitrary category string.
+  \item \textbf{\texttt{tickets}:} Stores each support request with an auto-incrementing integer primary key, a mandatory \texttt{reporter\_id} foreign key, an optional \texttt{assigned\_staff\_id} foreign key, validated text lengths, constrained \texttt{status}, and a cross-column \texttt{CHECK} invariant for resolution notes.
+  \item \textbf{\texttt{ticket\_audit\_log}:} Appends an immutable event row (\texttt{CREATED}, \texttt{STATUS\_UPDATED}, or \texttt{DELETED}) for every ticket lifecycle mutation. It stores both a foreign key \texttt{ticket\_id} (\texttt{ON DELETE SET NULL}) and an integer \texttt{ticket\_ref} so deletion records remain auditable even after staff remove a duplicate ticket.
+\end{enumerate}
+
+Figure~\ref{fig:erd} shows the relational schema and foreign-key cardinalities.
+
+\begin{figure}[H]
+\centering
+\begin{tikzpicture}[
+  tbl/.style={rectangle, draw=msanavy, fill=white, thick, rounded corners=3pt, align=left, font=\scriptsize, inner sep=5pt},
+  rel/.style={-{Stealth[length=2.2mm]}, thick, color=msateal}
+]
+  \node[tbl] (users) {
+    \textbf{\color{msanavy}users (STRICT)}\\
+    \hline
+    \textbf{PK} \texttt{id} TEXT\\
+    \texttt{username} TEXT UNIQUE\\
+    \texttt{full\_name} TEXT\\
+    \texttt{email} TEXT UNIQUE\\
+    \texttt{role} CHECK('student','staff')\\
+    \texttt{password\_salt} TEXT (32)\\
+    \texttt{password\_hash} TEXT (64)
+  };
+
+  \node[tbl, right=1.5cm of users] (tickets) {
+    \textbf{\color{msanavy}tickets (STRICT)}\\
+    \hline
+    \textbf{PK} \texttt{id} INTEGER\\
+    \textbf{FK} \texttt{reporter\_id} $\rightarrow$ users\\
+    \textbf{FK} \texttt{assigned\_staff\_id} $\rightarrow$ users\\
+    \textbf{FK} \texttt{category\_code} $\rightarrow$ categories\\
+    \texttt{title, description, location}\\
+    \texttt{status} CHECK(Open/In Progress/Resolved)\\
+    \texttt{resolution\_note} (CHECK if Resolved)
+  };
+
+  \node[tbl, below=1.0cm of users] (cats) {
+    \textbf{\color{msanavy}categories (STRICT)}\\
+    \hline
+    \textbf{PK} \texttt{code} TEXT\\
+    \texttt{label} TEXT UNIQUE\\
+    \texttt{description} TEXT
+  };
+
+  \node[tbl, below=1.0cm of tickets] (audit) {
+    \textbf{\color{msanavy}ticket\_audit\_log (STRICT)}\\
+    \hline
+    \textbf{PK} \texttt{id} INTEGER\\
+    \textbf{FK} \texttt{ticket\_id} $\rightarrow$ tickets (SET NULL)\\
+    \texttt{ticket\_ref} INTEGER NOT NULL\\
+    \textbf{FK} \texttt{actor\_id} $\rightarrow$ users\\
+    \texttt{action, old\_status, new\_status, note}
+  };
+
+  \draw[rel] (users.east) -- node[above, font=\scriptsize]{1 : N} (tickets.west);
+  \draw[rel] (cats.north east) -- node[above left, font=\scriptsize]{1 : N} (tickets.south west);
+  \draw[rel] (tickets.south) -- node[right, font=\scriptsize]{1 : N} (audit.north);
+  \draw[rel] (users.south east) -- node[below left, font=\scriptsize]{1 : N} (audit.west);
+\end{tikzpicture}
+\caption{Entity-Relationship Diagram for the Campus IT Support ServiceHub SQLite schema.}
+\label{fig:erd}
+\end{figure}
+
+\subsection{Making Invalid Rows Impossible (\texttt{schema.sql})}
+Every table uses SQLite's \texttt{STRICT} mode so column types are strictly enforced rather than coerced. In addition to validating inputs in JavaScript, the database itself enforces domain invariants via \texttt{CHECK} and \texttt{FOREIGN KEY} constraints. Listing~\ref{lst:schema} shows the core \texttt{tickets} and \texttt{ticket\_audit\_log} definitions from \texttt{src/db/schema.sql}.
+
+\begin{lstlisting}[language=SQL, caption={Core table constraints and indexes in \texttt{src/db/schema.sql}.}, label={lst:schema}]
+CREATE TABLE IF NOT EXISTS tickets (
+  id INTEGER PRIMARY KEY AUTOINCREMENT,
+  reporter_id TEXT NOT NULL REFERENCES users(id) ON DELETE RESTRICT,
+  assigned_staff_id TEXT REFERENCES users(id) ON DELETE SET NULL,
+  title TEXT NOT NULL CHECK (length(trim(title)) BETWEEN 5 AND 120),
+  description TEXT NOT NULL CHECK (length(trim(description)) BETWEEN 10 AND 2000),
+  category_code TEXT NOT NULL REFERENCES categories(code) ON DELETE RESTRICT,
+  location TEXT NOT NULL CHECK (length(trim(location)) BETWEEN 2 AND 100),
+  status TEXT NOT NULL DEFAULT 'Open' CHECK (status IN ('Open', 'In Progress', 'Resolved')),
+  resolution_note TEXT,
+  created_at TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP,
+  updated_at TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP,
+  resolved_at TEXT,
+  CHECK (
+    status <> 'Resolved'
+    OR (resolution_note IS NOT NULL AND length(trim(resolution_note)) > 0)
+  )
+) STRICT;
+
+CREATE INDEX IF NOT EXISTS idx_tickets_reporter ON tickets(reporter_id);
+CREATE INDEX IF NOT EXISTS idx_tickets_status ON tickets(status);
+CREATE INDEX IF NOT EXISTS idx_tickets_category ON tickets(category_code);
+\end{lstlisting}
+
+Notice the final table-level \texttt{CHECK} constraint: even if a direct SQL client bypassed the Express API and ran \texttt{UPDATE tickets SET status = 'Resolved', resolution\_note = ''}, SQLite rejects the statement with \texttt{CHECK constraint failed}. The three indexes accelerate J1 queries that filter by \texttt{reporter\_id}, \texttt{status}, and \texttt{category\_code}.
+
+\subsection{Connection Pragmas, Idempotent Seeding, and ACID Transactions}
+SQLite disables foreign-key checking by default on each new connection. In \texttt{src/db/repository.js} (Listing~\ref{lst:repo}), every connection explicitly activates \texttt{PRAGMA foreign\_keys = ON}, sets a bounded 3000\,ms \texttt{PRAGMA busy\_timeout}, and enables Write-Ahead Logging (\texttt{PRAGMA journal\_mode = WAL}) for on-disk files so concurrent readers do not block writers.
+
+\begin{lstlisting}[language=JavaScript, caption={Connection setup, \texttt{BEGIN IMMEDIATE} transaction wrapper, and one-time \texttt{user\_version} seeding in \texttt{src/db/repository.js}.}, label={lst:repo}]
+const db = new DatabaseSync(file);
+db.exec('PRAGMA foreign_keys = ON;');
+db.exec('PRAGMA busy_timeout = 3000;');
+if (file !== ':memory:') {
+  db.exec('PRAGMA journal_mode = WAL;');
+}
+
+function transaction(work) {
+  db.exec('BEGIN IMMEDIATE');
+  try {
+    const result = work();
+    db.exec('COMMIT');
+    return result;
+  } catch (error) {
+    try { db.exec('ROLLBACK'); } catch {}
+    throw error;
+  }
+}
+
+transaction(() => {
+  db.exec(loadSql('schema.sql'));
+  const version = db.prepare('PRAGMA user_version').get().user_version;
+  if (version === 0) {
+    db.exec(loadSql('seed.sql'));
+    // Insert prepared accounts with unique random salts and scrypt hashes
+    // and insert initial sample tickets + audit entries...
+    db.exec('PRAGMA user_version = 1');
+  }
+});
+\end{lstlisting}
+
+This setup enforces four critical engineering properties:
+\begin{itemize}
+  \item \textbf{Initialize once, preserve across restarts:} Checking \texttt{PRAGMA user\_version === 0} guarantees that sample accounts and tickets are seeded only on first creation. Restarting the server or deleting all tickets later will not overwrite or duplicate existing data.
+  \item \textbf{Atomicity:} Creating a ticket inserts into both \texttt{tickets} and \texttt{ticket\_audit\_log} inside a single \texttt{transaction()}. If an exception occurs before \texttt{COMMIT}, \texttt{ROLLBACK} reverts both inserts completely.
+  \item \textbf{Isolation via \texttt{BEGIN IMMEDIATE}:} Acquiring the SQLite write lock before reading current state prevents check-then-act race conditions when two staff members update the same ticket simultaneously. If a competing writer holds the lock past \texttt{busy\_timeout}, SQLite returns \texttt{SQLITE\_BUSY} (errcode 5), which Express maps to HTTP \texttt{503 DATABASE\_BUSY} with a \texttt{Retry-After: 1} header.
+  \item \textbf{Derived data instead of counter drift:} Dashboard counts (\texttt{Total}, \texttt{Open}, \texttt{In Progress}, \texttt{Resolved}) are never stored in a separate counter table. They are computed dynamically with \texttt{SELECT status, COUNT(*) AS count FROM tickets ... GROUP BY status}, ensuring counts always agree with the actual rows.
+\end{itemize}
+
+\subsection{Parameterized Queries for SQL Injection Prevention}
+Every database operation in \texttt{repository.js} uses prepared statements with positional \texttt{?} placeholders. User input such as search keywords (\texttt{q}), status filters, or login usernames is always bound as data rather than concatenated into SQL text (Listing~\ref{lst:bound}).
+
+\begin{lstlisting}[language=JavaScript, caption={Dynamic filtering with bound SQL placeholders in \texttt{src/db/repository.js}.}, label={lst:bound}]
+if (reporterId) {
+  clauses.push('t.reporter_id = ?');
+  params.push(reporterId);
+}
+if (status) {
+  clauses.push('lower(t.status) = lower(?)');
+  params.push(status);
+}
+if (q) {
+  const pattern = `%${q.toLowerCase()}%`;
+  clauses.push('(lower(t.title) LIKE ? OR lower(t.description) LIKE ? OR lower(t.location) LIKE ? OR CAST(t.id AS TEXT) = ?)');
+  params.push(pattern, pattern, pattern, q.trim());
+}
+const where = clauses.length > 0 ? `WHERE ${clauses.join(' AND ')}` : '';
+return db.prepare(`${TICKET_SELECT} ${where} ORDER BY t.id DESC`).all(...params);
+\end{lstlisting}
+
+% ==================== 6. APPLICATION LOGIC, API & FRONTEND ====================
+\section{Application Logic, REST API Contract, and Frontend Engineering}
+
+\subsection{Pure Domain Rules (\texttt{src/domain/rules.js})}
+Following Lecture 09, domain validation lives in pure functions with no dependency on Express or SQLite. Listing~\ref{lst:rules} shows how the resolution-note requirement and allowed status transitions are enforced before any write occurs.
+
+\begin{lstlisting}[language=JavaScript, caption={Status transition and mandatory resolution-note validation in \texttt{src/domain/rules.js}.}, label={lst:rules}]
+export const ALLOWED_TRANSITIONS = Object.freeze({
+  Open: ['In Progress', 'Resolved'],
+  'In Progress': ['In Progress', 'Resolved'],
+  Resolved: []
+});
+
+export function validateStatusUpdateInput(currentTicket, payload) {
+  // ... normalize status and trim resolutionNote ...
+  if (nextStatus === 'Resolved' && !normalizedNote) {
+    fieldErrors.resolutionNote =
+      'A non-empty resolution note is required when marking a ticket Resolved.';
+  }
+  if (Object.keys(fieldErrors).length > 0) {
+    return { ok: false, code: 'VALIDATION_ERROR', message: Object.values(fieldErrors)[0], fieldErrors };
+  }
+  const allowedNext = ALLOWED_TRANSITIONS[currentTicket.status] || [];
+  if (!allowedNext.includes(nextStatus)) {
+    return {
+      ok: false,
+      code: 'INVALID_STATUS_TRANSITION',
+      message: `Cannot change ticket status from "${currentTicket.status}" to "${nextStatus}".`
+    };
+  }
+  return { ok: true, data: { status: nextStatus, resolutionNote: normalizedNote } };
+}
+\end{lstlisting}
+
+\subsection{REST API Contract}
+Table~\ref{tab:api} summarizes all HTTP routes implemented in \texttt{src/app.js} and \texttt{src/controllers/ticketController.js}. All API errors follow a consistent JSON shape: \texttt{\{ ok: false, code, message, fieldErrors? \}}.
+
+\begin{table}[H]
+\centering
+\caption{REST API Endpoints and HTTP Status Contract}
+\label{tab:api}
+\footnotesize
+\begin{tabularx}{\textwidth}{@{}llXl@{}}
+\toprule
+\textbf{Method} & \textbf{Path} & \textbf{Purpose and Access Policy} & \textbf{Status Codes} \\
+\midrule
+\texttt{POST} & \texttt{/api/auth/login} & Verify credentials (\texttt{scrypt}), rate-limit failures, rotate session, set \texttt{HttpOnly} cookie. & 200, 401, 403, 429 \\
+\texttt{GET} & \texttt{/api/auth/me} & Return authenticated user identity and session CSRF token. & 200, 401 \\
+\texttt{POST} & \texttt{/api/auth/logout} & Revoke server session and clear cookie (CSRF required). & 200, 401, 403 \\
+\texttt{GET} & \texttt{/api/categories} & Return allowed IT categories from \texttt{categories} table. & 200, 401 \\
+\texttt{GET} & \texttt{/api/tickets} & J1: List/filter tickets (\texttt{?status=\&category=\&q=}) + SQL summary. Scoped to own rows for students; all rows for staff. & 200, 400, 401 \\
+\texttt{GET} & \texttt{/api/tickets/:id} & Return single ticket and its \texttt{ticket\_audit\_log}. Owner or staff only. & 200, 400, 401, 403, 404 \\
+\texttt{POST} & \texttt{/api/tickets} & J2: Validate input, bind session reporter, save \texttt{Open} ticket (CSRF required). Returns \texttt{Location} header. & 201, 400, 401, 403 \\
+\texttt{PATCH} & \texttt{/api/tickets/:id} & J3: Staff-only status update and resolution note (CSRF required). & 200, 400, 401, 403, 404, 409 \\
+\texttt{DELETE} & \texttt{/api/tickets/:id} & Staff-only deletion of duplicate/invalid tickets, preserving audit entry (CSRF required). & 204, 400, 401, 403, 404 \\
+\bottomrule
+\end{tabularx}
+\end{table}
+
+\subsection{Frontend Interaction, Accessibility, and Safe Rendering}
+The frontend (\texttt{public/}) avoids innerHTML string interpolation completely. Every ticket title, description, room location, and resolution note is rendered via \texttt{document.createElement()} and \texttt{textContent} inside \texttt{public/js/render.js}. Two concurrency safeguards from the Integrated Review lecture are implemented in \texttt{public/js/main.js} and \texttt{public/js/state.js}:
+\begin{itemize}
+  \item \textbf{Stale-search guard:} Each \texttt{loadTickets()} call increments \texttt{appState.latestFetchSeq}. When an earlier slow search response arrives after a newer search finishes, \texttt{seq !== appState.latestFetchSeq} discards the stale result so the grid always matches the current input.
+  \item \textbf{Double-submit guard:} Form submit handlers check an explicit \texttt{appState.busy} flag and disable the submit button inside a \texttt{try \{ ... \} finally \{ ... \}} block so rapid double-clicks cannot create duplicate tickets.
+\end{itemize}
+
+% ==================== 7. SECURITY ARCHITECTURE ====================
+\section{Security Controls and Threat Model}
+
+Following Lecture 11 (\textit{Web Application Security and Deployment}), security is enforced at the server trust boundary before domain rules run. Client-supplied identifiers such as \texttt{reporter\_id} in a \texttt{POST /api/tickets} body are ignored; the server derives identity strictly from the verified session cookie. Table~\ref{tab:security} maps each asset and threat to its implemented control and automated verification test.
+
+\begin{table}[H]
+\centering
+\caption{Threat Model, Implemented Controls, and Verification Evidence}
+\label{tab:security}
+\footnotesize
+\begin{tabularx}{\textwidth}{@{}llXX@{}}
+\toprule
+\textbf{Asset} & \textbf{Threat} & \textbf{Implemented Control} & \textbf{Verification Test} \\
+\midrule
+Credentials & Password disclosure & Per-user 16-byte random salt + \texttt{scrypt} ($N=32768, r=8, p=3$, 32-byte key) compared via \texttt{timingSafeEqual}. & \texttt{security.test.js} verifies unique salts and no plaintext in SQLite. \\
+Sessions & Token theft / fixation / replay & 256-bit random tokens stored as SHA-256 digests server-side; rotated on login; 15-min TTL; revoked on logout; \texttt{HttpOnly; SameSite=Strict} cookie. & \texttt{security.test.js} tests rotation, expiry, and logout revocation (\texttt{401}). \\
+Ticket Records & Unauthorized read or staff escalation & Pure RBAC/ownership functions (\texttt{canReadTicket}, \texttt{canUpdateTicket}, \texttt{canDeleteTicket}); student queries always inject \texttt{reporter\_id = actor.id}. & \texttt{api.integration.test.js} verifies \texttt{403} for cross-student read and student \texttt{PATCH}/\texttt{DELETE}. \\
+Write Routes & Cross-Site Request Forgery (CSRF) & Session-bound 256-bit \texttt{X-CSRF-Token} header checked with \texttt{timingSafeEqual} plus \texttt{Origin} host check on all \texttt{POST}/\texttt{PATCH}/\texttt{DELETE} routes. & \texttt{api.integration.test.js} verifies missing CSRF and foreign \texttt{Origin} both return \texttt{403}. \\
+Database & SQL Injection & Prepared statements with \texttt{?} parameter binding for every query; strict body size limit (\texttt{16kb}). & \texttt{security.test.js} feeds \texttt{' OR 1=1 --} into login and search with zero leakage. \\
+Browser DOM & Cross-Site Scripting (XSS) & Strict \texttt{Content-Security-Policy} (\texttt{script-src 'self'}) and zero \texttt{innerHTML} sinks in \texttt{render.js}. & \texttt{security.test.js} statically verifies absence of HTML sink assignments. \\
+Availability & Brute-force login & Per-IP/username login rate limiter blocking after 5 failed attempts (\texttt{429}) and resetting on valid login. & \texttt{security.test.js} verifies throttle and reset behavior. \\
+\bottomrule
+\end{tabularx}
+\end{table}
+
+% ==================== 8. TESTING & RESULTS ====================
+\section{Verification Results and Browser Evidence}
+
+\subsection{Automated Test Suite and Database Experiments}
+Running \texttt{npm test} (\texttt{node --test tests/*.test.js}) executes 26 automated tests across four suites (\texttt{rules.test.js}, \texttt{database.test.js}, \texttt{security.test.js}, and \texttt{api.integration.test.js}). All 26 tests pass in under 3 seconds (full captured transcript stored in \texttt{evidence/test-results.txt}). Key verified assertions include:
+\begin{itemize}
+  \item \textbf{J1 scoping:} \texttt{GET /api/tickets?status=open} as \texttt{student1} returns HTTP \texttt{200} with only \texttt{STU-235359} tickets; requesting \texttt{student2}'s ticket (\texttt{\#4}) returns HTTP \texttt{403}.
+  \item \textbf{J2 persistence across server restart:} Creating a valid ticket returns HTTP \texttt{201} with a \texttt{Location} header; closing both the Express HTTP server and SQLite connection and starting a fresh server on the same \texttt{.sqlite} file still returns the created ticket via \texttt{GET /api/tickets/:id} (\texttt{200}).
+  \item \textbf{J3 workflow and invariants:} Student \texttt{PATCH} returns \texttt{403}; staff resolving with a blank note returns \texttt{400} and leaves SQLite unchanged; \texttt{Open} $\rightarrow$ \texttt{In Progress} $\rightarrow$ \texttt{Resolved} succeeds (\texttt{200}) and updates both staff and student views; modifying a \texttt{Resolved} ticket returns \texttt{409}.
+  \item \textbf{Database experiments (\texttt{npm run demo}):} Verified rollback after an injected exception inside \texttt{repo.transaction()}, direct SQL rejection by \texttt{CHECK} and \texttt{FOREIGN KEY} constraints, and \texttt{BEGIN IMMEDIATE} write-lock blocking across two connections (\texttt{evidence/demo-output.txt} and \texttt{evidence/db-inspection.txt}).
+\end{itemize}
+
+\subsection{Live Browser Verification (Desktop and Mobile)}
+The live application at \texttt{http://127.0.0.1:3000} was verified across desktop (1280$\times$800) and mobile (375$\times$812) viewports with zero browser console errors and zero horizontal overflow (Figures~\ref{fig:login}--\ref{fig:staff}).
+
+\begin{figure}[H]
+\centering
+\includegraphics[width=0.92\textwidth]{figures/01_login_desktop.png}
+\caption{Desktop sign-in view (1280$\times$800) with labeled form controls and prepared local demo account selectors.}
+\label{fig:login}
+\end{figure}
+
+\begin{figure}[H]
+\centering
+\includegraphics[width=0.92\textwidth]{figures/02_student_dashboard_desktop.png}
+\caption{J1/J2 Student desktop dashboard showing SQL-derived summary cards, search/filter bar, and student-scoped tickets.}
+\label{fig:student_desktop}
+\end{figure}
+
+\begin{figure}[H]
+\centering
+\begin{minipage}[t]{0.34\textwidth}
+  \centering
+  \includegraphics[width=\textwidth]{figures/03_student_dashboard_mobile.png}
+  \caption{Mobile layout (375$\times$812) stacking cleanly with zero horizontal overflow.}
+  \label{fig:student_mobile}
+\end{minipage}\hfill
+\begin{minipage}[t]{0.62\textwidth}
+  \centering
+  \includegraphics[width=\textwidth]{figures/04_staff_j3_resolved_audit.png}
+  \caption{J3 IT Staff review modal showing resolved status, resolution note, locked transitions, and full audit log.}
+  \label{fig:staff}
+\end{minipage}
+\end{figure}
+
+% ==================== 9. DIAGNOSIS & DEFECTS ====================
+\section{Diagnosis Case, Challenges, and Solutions}
+
+\subsection{Insufficient-Evidence Diagnosis Case}
+As required by the course project rules, we document a diagnostic scenario where initial visual evidence cannot isolate a root cause:
+\begin{itemize}
+  \item \textbf{Symptom and Insufficient Initial Evidence:} A staff member reported clicking \textit{Save Status Update} on Ticket \texttt{\#1} to mark it \texttt{Resolved}, and provided only a dashboard screenshot still showing status \texttt{Open}.
+  \item \textbf{Why This Evidence Is Insufficient:} At least six distinct failures produce the same screenshot: (1) HTTP \texttt{400} validation failure from an empty resolution note; (2) HTTP \texttt{403 FORBIDDEN} if signed in as a student; (3) HTTP \texttt{403 CSRF\_DENIED} from a missing or rotated CSRF header; (4) HTTP \texttt{401} from an expired 15-minute session; (5) HTTP \texttt{503 DATABASE\_BUSY} under write lock contention; or (6) a frontend render bug where SQLite actually updated to \texttt{Resolved} (\texttt{200}) but the card list did not refresh.
+  \item \textbf{Further Evidence Needed:} Before applying any fix, an engineer must collect (a) the browser Network tab trace for \texttt{PATCH /api/tickets/1} (request headers, JSON body, HTTP status, JSON error code), (b) server console logs at the timestamp, and (c) direct SQLite inspection of \texttt{tickets} and \texttt{ticket\_audit\_log} for \texttt{id = 1}.
+\end{itemize}
+
+\subsection{Real Defects Diagnosed and Fixed During Development}
+\begin{enumerate}
+  \item \textbf{CSS Cascade Defect on \texttt{[hidden]} Elements (Before/After Verified):} During initial live browser testing, \texttt{\#session-controls} remained visible on the sign-in header and \texttt{\#login-view} stayed rendered above the dashboard after sign-in (\texttt{evidence/screenshots/before\_css\_hidden\_bug.png}). Inspection showed that author-origin rules (\texttt{.header-nav \{ display: flex; \}} and \texttt{.login-section \{ display: flex; \}}) overrode the browser user-agent stylesheet's \texttt{[hidden] \{ display: none; \}}. Adding \texttt{[hidden] \{ display: none !important; \}} at the top of \texttt{public/styles.css} resolved the bug; subsequent desktop and mobile captures confirmed \texttt{isVisible() === false} on hidden views.
+  \item \textbf{HTTP Keep-Alive Socket Hold During Restart Tests:} During integration testing of server restarts on Node 24, \texttt{server.close()} waited on idle HTTP keep-alive sockets opened by \texttt{fetch()}, stalling cleanup of temporary Windows SQLite WAL files. Calling \texttt{server.closeAllConnections()} prior to \texttt{server.close()} in both \texttt{src/server.js} and \texttt{tests/api.integration.test.js} made graceful shutdown and restart testing deterministic.
+\end{enumerate}
+
+% ==================== 10. LIMITATIONS, CONCLUSION & CONTRIBUTIONS ====================
+\section{Limitations, Future Work, and Conclusion}
+
+\subsection{Current Limitations (Educational Scope vs. Production)}
+Consistent with the Integrated Review evidence ledger, passing all 26 automated tests and local browser checks verifies the local educational demo, not unrestricted production readiness:
+\begin{itemize}
+  \item \textbf{Transport Security:} The server binds to \texttt{127.0.0.1} over plain HTTP; production deployment requires a TLS-terminating reverse proxy (HTTPS) and \texttt{COOKIE\_SECURE=true}.
+  \item \textbf{Session Persistence:} Active sessions and login rate-limit buckets are stored in Node.js process memory, so a server restart requires users to sign in again (ticket data in SQLite persists across restarts).
+  \item \textbf{Operational Hardening:} Automated backup restoration drills, load testing, and university Active Directory/SSO integration are outside the approved coursework scope.
+\end{itemize}
+
+\subsection{Future Work}
+Planned extensions beyond the course scope include SQLite-backed or Redis-backed distributed sessions, scheduled SQLite WAL backup verification, optional image attachments with MIME/size scanning, email status notifications, and SLA priority escalation for critical classroom outages.
+
+\subsection{Conclusion}
+Campus IT Support ServiceHub satisfies all approved project requirements across frontend usability, REST API design, relational SQLite integrity, ACID transaction safety, and web security controls. Every claim in this report is backed by executable code, reproducible database setup, captured test logs, and live browser screenshots.
+
+\subsection{Individual Contributions}
+\begin{itemize}
+  \item \textbf{Yousef Hazem Hanafi Ibrahem (235359):} Designed and implemented the SQLite relational schema (\texttt{schema.sql}, \texttt{seed.sql}), transactional repository (\texttt{repository.js}), pure domain rules (\texttt{rules.js}), security module (\texttt{security.js}: \texttt{scrypt}, sessions, CSRF/Origin, RBAC, rate limiting), Express REST API (\texttt{app.js}, \texttt{ticketService.js}, \texttt{ticketController.js}), and database verification demo (\texttt{demo.js}).
+  \item \textbf{Omar Mohamed Abdelkarim Hassan (235995):} Designed and implemented the semantic HTML5 interface (\texttt{index.html}), responsive CSS3 layout and accessibility focus styles (\texttt{styles.css}), modular vanilla JS client (\texttt{api.js}, \texttt{state.js}, \texttt{render.js}, \texttt{main.js}), automated test verification, browser/mobile checks, diagnosis documentation, and report compilation.
+\end{itemize}
+
+\end{document}
