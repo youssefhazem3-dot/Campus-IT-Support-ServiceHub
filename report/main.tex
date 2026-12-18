@@ -37,6 +37,7 @@
 \titleformat{\subsection}{\normalsize\bfseries\color{msateal}}{\thesubsection}{0.5em}{}
 
 \pagestyle{fancy}
+\setlength{\headheight}{14pt}
 \fancyhf{}
 \lhead{\small\color{codecmt}Campus IT Support ServiceHub}
 \rhead{\small\color{codecmt}CSE5531 / CSE362c | Fall 2026}
@@ -70,6 +71,7 @@
 }
 
 \begin{document}
+\sloppy
 
 % ==================== COVER PAGE ====================
 \begin{titlepage}
@@ -104,9 +106,11 @@
     \bottomrule
   \end{tabular}
 
-  \vspace{1.2cm}
+  \vspace{1.0cm}
   \textbf{GitHub Repository:} \\
   \url{https://github.com/youssefhazem3-dot/Campus-IT-Support-ServiceHub}\\
+  \textbf{Live Cloud Demo (Vercel + Supabase):} \\
+  \url{https://campus-it-support-servicehub.vercel.app}\\
   \textbf{Submitted Version Tag:} \texttt{v1.0.0}
 
   \vfill
@@ -283,8 +287,8 @@ Figure~\ref{fig:erd} shows the relational schema and foreign-key cardinalities.
   rel/.style={-{Stealth[length=2.2mm]}, thick, color=msateal}
 ]
   \node[tbl] (users) {
-    \textbf{\color{msanavy}users (STRICT)}\\
-    \hline
+    \textbf{\color{msanavy}users (STRICT)}\\[-2pt]
+    \rule{4.1cm}{0.4pt}\\
     \textbf{PK} \texttt{id} TEXT\\
     \texttt{username} TEXT UNIQUE\\
     \texttt{full\_name} TEXT\\
@@ -294,9 +298,9 @@ Figure~\ref{fig:erd} shows the relational schema and foreign-key cardinalities.
     \texttt{password\_hash} TEXT (64)
   };
 
-  \node[tbl, right=1.5cm of users] (tickets) {
-    \textbf{\color{msanavy}tickets (STRICT)}\\
-    \hline
+  \node[tbl, right=1.3cm of users] (tickets) {
+    \textbf{\color{msanavy}tickets (STRICT)}\\[-2pt]
+    \rule{5.2cm}{0.4pt}\\
     \textbf{PK} \texttt{id} INTEGER\\
     \textbf{FK} \texttt{reporter\_id} $\rightarrow$ users\\
     \textbf{FK} \texttt{assigned\_staff\_id} $\rightarrow$ users\\
@@ -307,16 +311,16 @@ Figure~\ref{fig:erd} shows the relational schema and foreign-key cardinalities.
   };
 
   \node[tbl, below=1.0cm of users] (cats) {
-    \textbf{\color{msanavy}categories (STRICT)}\\
-    \hline
+    \textbf{\color{msanavy}categories (STRICT)}\\[-2pt]
+    \rule{4.1cm}{0.4pt}\\
     \textbf{PK} \texttt{code} TEXT\\
     \texttt{label} TEXT UNIQUE\\
     \texttt{description} TEXT
   };
 
   \node[tbl, below=1.0cm of tickets] (audit) {
-    \textbf{\color{msanavy}ticket\_audit\_log (STRICT)}\\
-    \hline
+    \textbf{\color{msanavy}ticket\_audit\_log (STRICT)}\\[-2pt]
+    \rule{5.2cm}{0.4pt}\\
     \textbf{PK} \texttt{id} INTEGER\\
     \textbf{FK} \texttt{ticket\_id} $\rightarrow$ tickets (SET NULL)\\
     \texttt{ticket\_ref} INTEGER NOT NULL\\

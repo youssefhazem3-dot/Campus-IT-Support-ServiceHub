@@ -2,6 +2,7 @@
 
 **Course:** CSE362c / CSE5531 — Web Design Concepts (Fall 2026, MSA University)  
 **Instructor:** Dr. Ahmed Ayoub  
+**Live Demo (Vercel + Supabase):** https://campus-it-support-servicehub.vercel.app  
 **Team Members:**
 - Yousef Hazem Hanafi Ibrahem (`235359`, `youssef.hazem3@msa.edu.eg`) — Backend API, SQLite schema/transactions, security controls
 - Omar Mohamed Abdelkarim Hassan (`235995`, `omar.mohamed195@msa.edu.eg`) — Semantic HTML5/CSS3 frontend, accessibility, testing & verification evidence
